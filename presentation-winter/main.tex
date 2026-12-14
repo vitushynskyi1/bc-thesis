@@ -47,7 +47,7 @@
   for a set $S \subseteq U$, $|S| = n$, with zero false negatives and a
   controllable false positive rate (FPR) $\eps$:
   \[
-     \Pr[\query(x) = \text{no} \mid x \in S] = 0 \quad
+     \Pr[\query(x) = \text{no} \mid x \in S] = 0, \quad
       \Pr[\query(x) = \text{yes} \mid x \notin S] \le \eps .
   \]
   \begin{itemize}
@@ -60,8 +60,8 @@
 \end{frame}
 
 \begin{frame}{Space overhead}
-  Counting argument (Carter et al.\ 1978), provides lower theoretical bound for
-  any filter for $n$ keys with FPR $\eps = 2^{-k}$ of $nk$ bits
+  Counting argument (Carter et al.\ 1978) provides a theoretical lower bound of
+  $nk$ bits for any filter for $n$ keys with FPR $\eps = 2^{-k}$
    \\ $\Rightarrow$ space efficiency is described by a constant $C \ge 1$ with $\text{S}(n) = C\,nk$.
   \medskip
 
@@ -84,14 +84,29 @@
 \againframe<2>{concepts}
 
 \begin{frame}{Cuckoo hashing (Pagh, Rodler 2004)}
-        %put the insertion pseudocode in the second column here
+  \begin{columns}[T]
+  \column{0.52\textwidth}
   \begin{itemize}
     \item Each key $x$ has two candidate slots $h_1(x)$ and $h_2(x)$ for two hash functions.
-    \item \textbf{Query/Delete:} at most 2 memory accesses, proven to be optimal for linear-space membership algoritm.
-    \item \textbf{Insert:} constant expected.
+    \item \textbf{Query/Delete:} at most 2 memory accesses, optimal if hash
+          functions are free; otherwise linear space needs 3 (Pagh 2001).
+    \item \textbf{Insert:} constant expected, for load below $1/2$.
     \item Linear in space.
     \item Could result in insertion failures. The higher the load, the higher the chance.
-\end{itemize}
+  \end{itemize}
+  \column{0.46\textwidth}
+  \footnotesize
+  \textbf{Insert}$(x)$:\\
+  \textbf{if} $T[h_1(x)]$ or $T[h_2(x)]$ is empty:\\
+  \quad put $x$ there; \textbf{return}\\
+  $i \gets h_1(x)$\\
+  \textbf{repeat} $M$ times:\\
+  \quad swap $x \leftrightarrow T[i]$ \hfill{\scriptsize(evict)}\\
+  \quad $i \gets$ the other slot of $x$\\
+  \quad \textbf{if} $T[i]$ is empty:\\
+  \qquad $T[i] \gets x$; \textbf{return}\\
+  rehash with new $h_1, h_2$ \hfill{\scriptsize(failure)}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{Cuckoo hashing: insertion}
@@ -103,7 +118,7 @@
         \node[font=\footnotesize\bfseries] at (-0.25,-0.45*\i-0.225) {\i};
         \cell{0}{-0.45*\i}{\c}
       }
-      \node (x) at (-2.4,-1.8) {item $x$};k
+      \node (x) at (-2.4,-1.8) {item $x$};
       \draw[->,thick] (x.east) -- node[above,sloped]{$h_1(x)$} (-0.45,-1.125);
       \draw[->,thick] (x.east) -- node[below,sloped]{$h_2(x)$} (-0.45,-2.925);
       \draw[->,dashed] (0.75,-2.925) to[bend right=70] node[right]{relocate} (0.75,-2.025);
@@ -141,10 +156,10 @@
 
 \begin{frame}{Cuckoo filters}
   \begin{itemize}
-          \item key idea: store short fingerprints rather then whole keys in cuckoo hash table.
-          \item compute $h_2(x)$ using only the value of $h_1(x)$ and $T(h_1(x))$.
-          \item in the case of failure, evicted key cannot be rehashed due to inadequacy of information provided during a query.
-          \item supports delition. False delition results in the possibility of false negative.
+          \item key idea: store short fingerprints $f(x)$ rather than whole keys in cuckoo hash table.
+          \item an evicted fingerprint cannot be rehashed with $h_2(x)$, because the key $x$ itself is not stored.
+          \item hence compute $h_2(x)$ using only the value of $h_1(x)$ and the fingerprint $f(x)$ stored in $T[h_1(x)]$.
+          \item supports deletion. Deleting a key that was never inserted may remove another key's fingerprint, resulting in a false negative.
   \end{itemize}
 \end{frame}
 
@@ -152,12 +167,12 @@
 \section{Motivation}
 \begin{frame}[label=motivation]{Motivation}
   Schmitz et al.\ run all experiments at $98\,\%$ of the threshold $\alpha^*$, where
-  ``all insertions succeed with probability $\approx 1$'', failing insertion only after $10 000$ rehashes.
+  ``all insertions succeed with probability $\approx 1$'', failing insertion only after $10\,000$ evictions.
   The study can be supplemented with:
   \begin{itemize}
-    \item the probability of an insertion failure 
+    \item the probability of an insertion failure
           at a given load, near and beyond $0.98\,\alpha^*$
-    \item a direct test of the claimed threshold of $0.965$ 
+    \item a direct test of the claimed threshold of $0.965$
     \item what a failed insertion does to correctness: if the last evicted
           fingerprint is dropped, a false negative appears.
   \item   low-level implementation of windowed cuckoo filters.
@@ -170,8 +185,8 @@
   \begin{itemize}
     \item<1-> Formulate the hypotheses on performance near the load threshold
           and on the threshold itself, with mathematical backing.
-    \item<3-> Collect measurements.
-    \item<4-> Compare the measurements with the hypotheses.
+    \item<2-> Collect measurements.
+    \item<3-> Compare the measurements with the hypotheses.
   \end{itemize}
 \end{frame}
 
@@ -189,6 +204,9 @@
     \bibitem{pagh2004} R.~Pagh, F.\,F.~Rodler.
       \newblock Cuckoo Hashing.
       \newblock \emph{Journal of Algorithms} 51(2):122--144, 2004.
+    \bibitem{pagh2001} R.~Pagh.
+      \newblock On the Cell Probe Complexity of Membership and Perfect Hashing.
+      \newblock \emph{STOC 2001}, ACM.
     \bibitem{carter1978} L.~Carter, R.~Floyd, J.~Gill, G.~Markowsky, M.~Wegman.
       \newblock Exact and Approximate Membership Testers.
       \newblock \emph{STOC 1978}, ACM.
