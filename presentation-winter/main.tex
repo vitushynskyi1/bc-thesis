@@ -1,0 +1,210 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{bibliography item}[text]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% ---------------------------------------------------------------- macros
+\newcommand{\bigO}[1]{\mathcal{O}\!\left(#1\right)}
+\newcommand{\eps}{\varepsilon}
+\DeclareMathOperator{\query}{query}
+
+% one cell of a cuckoo table: \cell{x}{y}{content}
+\newcommand{\cell}[3]{\draw (#1,#2) rectangle ++(0.7,-0.45);
+  \node at ($(#1,#2)+(0.35,-0.225)$) {\small #3};}
+
+\title[Windowed cuckoo filters near the threshold]{Hypotheses on the performance of\\ windowed cuckoo filters near the load threshold}
+\author{Mykyta Vitushynskyi}
+\institute{FMFI UK}
+\date{\today}
+
+\begin{document}
+\frame{\titlepage}
+
+% ================================================================ agenda
+% The list of concepts. It is shown again before each part (\againframe),
+% revealing one more item each time and highlighting the current one.
+\section{Introduction}
+\begin{frame}<1>[label=concepts]{Introduction: concepts}
+  \begin{itemize}
+    \item<1-| alert@1> Filters and their space overhead
+    \item<2-| alert@2> Cuckoo hashing and the load threshold
+    \item<3-| alert@3> Cuckoo filters
+  \end{itemize}
+\end{frame}
+
+% ================================================================ filters
+\begin{frame}{Filters as a data structure}
+  A \textbf{filter} is an approximate dynamic set-membership data structure
+  for a set $S \subseteq U$, $|S| = n$, with zero false negatives and a
+  controllable false positive rate (FPR) $\eps$:
+  \[
+     \Pr[\query(x) = \text{no} \mid x \in S] = 0 \quad
+      \Pr[\query(x) = \text{yes} \mid x \notin S] \le \eps .
+  \]
+  \begin{itemize}
+    \item The approximation buys small space (independent of
+          the key size) and fast queries.
+    \item Some designs trade space or speed for extra operations.
+    \item The size of the set $n$ is usually known in advance, and the
+          space usage is optimized for target $\eps = 2^{-k}$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Space overhead}
+  Counting argument (Carter et al.\ 1978), provides lower theoretical bound for
+  any filter for $n$ keys with FPR $\eps = 2^{-k}$ of $nk$ bits
+   \\ $\Rightarrow$ space efficiency is described by a constant $C \ge 1$ with $\text{S}(n) = C\,nk$.
+  \medskip
+
+  \begin{center}
+  \begin{tabular}{lcc}
+    \toprule
+    Filter & $C$ & $C$ at $k = 8$ \\
+    \midrule
+    Bloom filter & $\log_2 e \approx 1.443$ & $1.443$ \\
+    Cuckoo filter & $1.050\,(1 + 3/k)$ & $1.444$ \\
+    Windowed cuckoo filter & $1.057\,(1 + 2/k)$ & $1.321$ \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+  \\ {\footnotesize parameter comparisons of popular filter designs. }
+  \end{center}
+\end{frame}
+
+% ================================================================ cuckoo hashing
+\againframe<2>{concepts}
+
+\begin{frame}{Cuckoo hashing (Pagh, Rodler 2004)}
+        %put the insertion pseudocode in the second column here
+  \begin{itemize}
+    \item Each key $x$ has two candidate slots $h_1(x)$ and $h_2(x)$ for two hash functions.
+    \item \textbf{Query/Delete:} at most 2 memory accesses, proven to be optimal for linear-space membership algoritm.
+    \item \textbf{Insert:} constant expected.
+    \item Linear in space.
+    \item Could result in insertion failures. The higher the load, the higher the chance.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cuckoo hashing: insertion}
+  \centering
+  \begin{tikzpicture}[>=Stealth,scale=0.78,every node/.style={transform shape}]
+    % ---- (a) before inserting x
+    \begin{scope}[shift={(0,0)}]
+      \foreach \i/\c in {0/,1/,2/b,3/,4/c,5/,6/a,7/} {
+        \node[font=\footnotesize\bfseries] at (-0.25,-0.45*\i-0.225) {\i};
+        \cell{0}{-0.45*\i}{\c}
+      }
+      \node (x) at (-2.4,-1.8) {item $x$};k
+      \draw[->,thick] (x.east) -- node[above,sloped]{$h_1(x)$} (-0.45,-1.125);
+      \draw[->,thick] (x.east) -- node[below,sloped]{$h_2(x)$} (-0.45,-2.925);
+      \draw[->,dashed] (0.75,-2.925) to[bend right=70] node[right]{relocate} (0.75,-2.025);
+      \draw[->,dashed] (0.75,-1.85) to[bend right=70] node[right]{relocate} (0.75,-0.675);
+      \node[font=\footnotesize] at (0.35,-4.0) {(a) before inserting $x$};
+    \end{scope}
+    % ---- (b) after inserting x
+    \begin{scope}[shift={(4.3,0)}]
+      \foreach \i/\c in {0/,1/c,2/b,3/,4/a,5/,6/x,7/} {
+        \node[font=\footnotesize\bfseries] at (-0.25,-0.45*\i-0.225) {\i};
+        \cell{0}{-0.45*\i}{\c}
+      }
+      \node[font=\footnotesize] at (0.35,-4.0) {(b) after inserting $x$};
+    \end{scope}
+    % ---- (c) cuckoo filter: buckets of 4 fingerprints
+    \begin{scope}[shift={(8.8,0)}]
+      \foreach \i in {0,...,7} {
+        \node[font=\footnotesize\bfseries] at (-0.25,-0.45*\i-0.225) {\i};
+        \foreach \j in {0,...,3} { \draw[densely dotted] (0.5*\j,-0.45*\i) rectangle ++(0.5,-0.45); }
+        \draw (0,-0.45*\i) rectangle ++(2,-0.45);
+      }
+      \node (y) at (-2.4,-1.8) {item $x$};
+      \draw[->,thick] (y.east) -- node[above,sloped]{$h_1(x)$} (-0.45,-1.125);
+      \draw[->,thick] (y.east) -- node[below,sloped]{$h_2(x)$} (-0.45,-2.925);
+      \node[font=\footnotesize,align=center] at (0.6,-4.15) {(c) cuckoo filter: 2 hash functions,\\ buckets of 4 fingerprints};
+    \end{scope}
+  \end{tikzpicture}
+
+  \medskip
+  {\scriptsize After Fan et al.\ (2014), Fig.~1.}
+\end{frame}
+
+% ================================================================ cuckoo filters
+\againframe<3>{concepts}
+
+\begin{frame}{Cuckoo filters}
+  \begin{itemize}
+          \item key idea: store short fingerprints rather then whole keys in cuckoo hash table.
+          \item compute $h_2(x)$ using only the value of $h_1(x)$ and $T(h_1(x))$.
+          \item in the case of failure, evicted key cannot be rehashed due to inadequacy of information provided during a query.
+          \item supports delition. False delition results in the possibility of false negative.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ motivation
+\section{Motivation}
+\begin{frame}[label=motivation]{Motivation}
+  Schmitz et al.\ run all experiments at $98\,\%$ of the threshold $\alpha^*$, where
+  ``all insertions succeed with probability $\approx 1$'', failing insertion only after $10 000$ rehashes.
+  The study can be supplemented with:
+  \begin{itemize}
+    \item the probability of an insertion failure 
+          at a given load, near and beyond $0.98\,\alpha^*$
+    \item a direct test of the claimed threshold of $0.965$ 
+    \item what a failed insertion does to correctness: if the last evicted
+          fingerprint is dropped, a false negative appears.
+  \item   low-level implementation of windowed cuckoo filters.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ plan
+\section{Action plan}
+\begin{frame}[label=plan]{Action plan}
+  \begin{itemize}
+    \item<1-> Formulate the hypotheses on performance near the load threshold
+          and on the threshold itself, with mathematical backing.
+    \item<3-> Collect measurements.
+    \item<4-> Compare the measurements with the hypotheses.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ references
+\section*{References}
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \begin{thebibliography}{9}
+    \bibitem{schmitz2025} J.\,E.~Schmitz, J.~Zentgraf, S.~Rahmann.
+      \newblock Smaller and More Flexible Cuckoo Filters.
+      \newblock arXiv:2505.05847, 2025.
+    \bibitem{fan2014} B.~Fan, D.\,G.~Andersen, M.~Kaminsky, M.\,D.~Mitzenmacher.
+      \newblock Cuckoo Filter: Practically Better Than Bloom.
+      \newblock \emph{CoNEXT 2014}, ACM.
+    \bibitem{pagh2004} R.~Pagh, F.\,F.~Rodler.
+      \newblock Cuckoo Hashing.
+      \newblock \emph{Journal of Algorithms} 51(2):122--144, 2004.
+    \bibitem{carter1978} L.~Carter, R.~Floyd, J.~Gill, G.~Markowsky, M.~Wegman.
+      \newblock Exact and Approximate Membership Testers.
+      \newblock \emph{STOC 1978}, ACM.
+    \bibitem{bloom1970} B.\,H.~Bloom.
+      \newblock Space/Time Trade-offs in Hash Coding with Allowable Errors.
+      \newblock \emph{Communications of the ACM} 13(7):422--426, 1970.
+    \bibitem{dietz2010} M.~Dietzfelbinger, A.~Goerdt, M.~Mitzenmacher, A.~Montanari, R.~Pagh, M.~Rink.
+      \newblock Tight Thresholds for Cuckoo Hashing via XORSAT.
+      \newblock \emph{ICALP 2010}, LNCS 6198.
+    \bibitem{walzer2018} S.~Walzer.
+      \newblock Load Thresholds for Cuckoo Hashing with Overlapping Blocks.
+      \newblock \emph{ICALP 2018}, LIPIcs 107.
+    \bibitem{graf2022} T.\,M.~Graf, D.~Lemire.
+      \newblock Binary Fuse Filters: Fast and Smaller Than Xor Filters.
+      \newblock \emph{ACM Journal of Experimental Algorithmics} 27, 2022.
+  \end{thebibliography}
+\end{frame}
+
+\end{document}
