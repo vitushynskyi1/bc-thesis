@@ -55,12 +55,12 @@
           the key size) and fast queries.
     \item Some designs trade space or speed for extra operations.
     \item The size of the set $n$ is usually known in advance, and the
-          space usage is optimized for target $\eps = 2^{-k}$.
+          space usage is optimized for a target $\eps = 2^{-k}$.
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Space overhead}
-  Counting argument (Carter et al.\ 1978) provides a theoretical lower bound of
+  A counting argument (Carter et al.\ 1978) gives a theoretical lower bound of
   $nk$ bits for any filter for $n$ keys with FPR $\eps = 2^{-k}$
    \\ $\Rightarrow$ space efficiency is described by a constant $C \ge 1$ with $\text{S}(n) = C\,nk$.
   \medskip
@@ -76,7 +76,7 @@
     \bottomrule
   \end{tabular}
   \medskip
-  \\ {\footnotesize parameter comparisons of popular filter designs. }
+  \\ {\footnotesize Space overhead of popular filter designs.}
   \end{center}
 \end{frame}
 
@@ -90,9 +90,9 @@
     \item Each key $x$ has two candidate slots $h_1(x)$ and $h_2(x)$ for two hash functions.
     \item \textbf{Query/Delete:} at most 2 memory accesses, optimal if hash
           functions are free; otherwise linear space needs 3 (Pagh 2001).
-    \item \textbf{Insert:} constant expected, for load below $1/2$.
-    \item Linear in space.
-    \item Could result in insertion failures. The higher the load, the higher the chance.
+    \item \textbf{Insert:} constant expected time for load below $1/2$.
+    \item Uses linear space.
+    \item Insertions can fail. The higher the load, the higher the chance.
   \end{itemize}
   \column{0.46\textwidth}
   \footnotesize
@@ -156,26 +156,26 @@
 
 \begin{frame}{Cuckoo filters}
   \begin{itemize}
-          \item key idea: store short fingerprints $f(x)$ rather than whole keys in cuckoo hash table.
-          \item an evicted fingerprint cannot be rehashed with $h_2(x)$, because the key $x$ itself is not stored.
-          \item hence compute $h_2(x)$ using only the value of $h_1(x)$ and the fingerprint $f(x)$ stored in $T[h_1(x)]$.
-          \item supports deletion. Deleting a key that was never inserted may remove another key's fingerprint, resulting in a false negative.
+    \item Key idea: store short fingerprints $f(x)$ rather than whole keys in a cuckoo hash table.
+    \item An evicted fingerprint cannot be rehashed with $h_2(x)$, because the key $x$ itself is not stored.
+    \item Hence $h_2(x)$ is computed only from $h_1(x)$ and the fingerprint $f(x)$.
+    \item Supports deletion. Deleting a key that was never inserted may remove another key's fingerprint, resulting in a false negative.
   \end{itemize}
 \end{frame}
 
 % ================================================================ motivation
 \section{Motivation}
 \begin{frame}[label=motivation]{Motivation}
-  Schmitz et al.\ run all experiments at $98\,\%$ of the threshold $\alpha^*$, where
-  ``all insertions succeed with probability $\approx 1$'', failing insertion only after $10\,000$ evictions.
+  Schmitz et al.\ (2025) presented their design with overhead factor $C = 1.321$. All experiments were run at $98\,\%$ of the threshold $\alpha^*$, where
+  ``all insertions succeed with probability $\approx 1$'', declaring an insertion failed only after $10\,000$ evictions.
   The study can be supplemented with:
   \begin{itemize}
     \item the probability of an insertion failure
-          at a given load, near and beyond $0.98\,\alpha^*$
-    \item a direct test of the claimed threshold of $0.965$
+          at a given load, near and beyond $0.98\,\alpha^*$;
+    \item a direct test of the claimed threshold of $0.965$;
     \item what a failed insertion does to correctness: if the last evicted
-          fingerprint is dropped, a false negative appears.
-  \item   low-level implementation of windowed cuckoo filters.
+          fingerprint is dropped, a false negative appears;
+    \item a low-level implementation of windowed cuckoo filters.
   \end{itemize}
 \end{frame}
 
@@ -185,7 +185,7 @@
   \begin{itemize}
     \item<1-> Formulate the hypotheses on performance near the load threshold
           and on the threshold itself, with mathematical backing.
-    \item<2-> Collect measurements.
+    \item<2-> Collect measurements on biological or networking data (the fields where filters are most commonly applied).
     \item<3-> Compare the measurements with the hypotheses.
   \end{itemize}
 \end{frame}
